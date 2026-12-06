@@ -11,17 +11,19 @@ from .sources import RACKETS
 TARGET_SIZE = (256, 256)
 
 
-def preprocess_image(
-    uploaded_file, target_size=TARGET_SIZE, scale="mobilenet_v2"
-):
+def preprocess_image(uploaded_file, target_size=TARGET_SIZE):
   img = Image.open(BytesIO(uploaded_file.read())).convert("RGB")
   img = img.resize(target_size, Image.Resampling.BILINEAR)
   arr = np.asarray(img, dtype=np.float32)
 
-  if scale == "mobilenet_v2":
-    arr = (arr / 127.5) - 1.0
-  elif scale == "div255":
-    arr = arr / 255.0
+  # VGG16 preprocess_input と同じ前処理
+  # RGB -> BGR
+  arr = arr[..., ::-1]
+
+  # ImageNetの各チャンネルの平均値を減算
+  arr[..., 0] -= 103.939
+  arr[..., 1] -= 116.779
+  arr[..., 2] -= 123.68
 
   return np.expand_dims(arr, axis=0)
 
